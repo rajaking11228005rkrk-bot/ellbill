@@ -450,4 +450,63 @@ $('modalPrint').onclick = () => {
       margin: 0;
       padding: 8mm;
       box-sizing: border-box;
-      over
+            overflow: hidden;
+      background: #fff;
+      text-align: center;
+    }
+    img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+  </style></head><body><img src="${src}" onload="setTimeout(() => window.print(), 200)"></body></html>`);
+  win.document.close();
+};
+
+async function shareImage() {
+  const bytes = Uint8Array.from(atob(billImage().split(',')[1]), ch => ch.charCodeAt(0));
+  const file = new File([bytes], fileName(), {type: 'image/png'});
+  if (navigator.canShare && navigator.canShare({files: [file]})) {
+    try { await navigator.share({files: [file], text: summary}); }
+    catch (e) { if (e.name !== 'AbortError') download(); }
+  } else download();
+}
+$('imgshare').onclick = shareImage;
+$('modalShare').onclick = shareImage;
+
+$('telegram').onclick = () => {
+  const link = location.protocol.startsWith('http')
+    ? `url=${encodeURIComponent(location.href)}&text=${encodeURIComponent(summary)}`
+    : `url=${encodeURIComponent(summary)}`;
+  window.open('https://t.me/share/url?' + link, '_blank');
+};
+
+let lastEdited = 'total';
+document.addEventListener('input', e => {
+  if (e.target.id === 'thanksNote') return;
+  if (e.target.id === 'rate' || e.target.id === 'total') lastEdited = e.target.id;
+  $('copy').textContent = 'Copy summary';
+  calculate();
+});
+$('share').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(summary), '_blank');
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(summary); $('copy').textContent = 'Copied'; }
+  catch (e) { $('copy').textContent = 'Could not copy'; }
+};
+let confirmNext = false;
+$('next').onclick = () => {
+  if (!confirmNext) { confirmNext = true; $('next').textContent = 'Tap again to confirm'; setTimeout(() => { confirmNext = false; $('next').textContent = 'Start next month'; }, 4000); return; }
+  all.slice(0, +$('count').value).forEach(i => { $('prev'+i).value = $('curr'+i).value; $('curr'+i).value = ''; });
+  $('total').value = '';
+  $('rate').value = '';
+  $('date').value = today();
+  confirmNext = false; $('next').textContent = 'Start next month';
+  calculate();
+};
+calculate();
+</script>
+</body>
+</html>
