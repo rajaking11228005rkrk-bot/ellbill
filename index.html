@@ -237,10 +237,13 @@ $('qrfile').onchange = e => {
   if (!file) return;
   const img = new Image(), url = URL.createObjectURL(file);
   img.onload = () => {
-    const k = Math.min(1, 700 / Math.max(img.width, img.height));
+    const k = Math.min(1, 1400 / Math.max(img.width, img.height));
     const c = document.createElement('canvas');
     c.width = img.width * k; c.height = img.height * k;
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, c.width, c.height);
     const data = c.toDataURL('image/png');
     URL.revokeObjectURL(url);
     setQR(data);
@@ -280,10 +283,14 @@ function billImage() {
   const footerY = qrSectionY + qrBlockH + (hasQR ? 26 : 0);
   const H = footerY + (note ? 116 : 70);
 
+  const SCALE = 3; // 3x Ultra-HD resolution (2400px wide)
   const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
+  c.width = W * SCALE;
+  c.height = H * SCALE;
   const x = c.getContext('2d');
+  x.scale(SCALE, SCALE);
+  x.imageSmoothingEnabled = true;
+  x.imageSmoothingQuality = 'high';
   const txt = (t, px, py, size, weight, align, color) => {
     x.font = `${weight || '400'} ${size}px Figtree, system-ui, sans-serif`;
     x.textAlign = align || 'left';
@@ -441,7 +448,8 @@ $('modalDownload').onclick = download;
 $('modalPrint').onclick = () => {
   const src = billImage();
   const win = window.open('', '_blank');
-  if (!win) { download(); return; }
+  if (!win) { download();
+         return; }
   win.document.write(`<!DOCTYPE html><html><head><title>${fileName()}</title><style>
     @page { size: portrait; margin: 0; }
     html, body {
@@ -450,7 +458,7 @@ $('modalPrint').onclick = () => {
       margin: 0;
       padding: 8mm;
       box-sizing: border-box;
-            overflow: hidden;
+      overflow: hidden;
       background: #fff;
       text-align: center;
     }
