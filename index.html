@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ELLBILL – Split your electricity bill fairly</title>
 <meta name="description" content="Split an electricity bill between 1 to 10 people based on the units each one used.">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:#eef2f7;--card:#fff;--ink:#14213d;--mute:#56627a;--line:#cbd3e1;--btn:#14213d;--btntext:#fff;--p1:#d7373f;--p2:#e8a800;--p3:#2563c9;--p4:#15865a;--err:#b4232a}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1728;--card:#1a253b;--ink:#eef2f9;--mute:#a7b3c9;--line:#34425e;--btn:#ffc933;--btntext:#14213d;--p1:#ff6b70;--p2:#ffc933;--p3:#6ea0ff;--p4:#3fcf8e;--err:#ff8a8f}}
@@ -19,8 +19,8 @@ h2{font-size:1.25rem;margin-bottom:12px}
 header p,.hint,footer{color:var(--mute)}
 section{background:var(--card);border-radius:14px;padding:18px;margin-bottom:16px}
 label{display:block;font-weight:600;font-size:.9rem}
-input{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:4px}
-input:focus-visible,button:focus-visible{outline:3px solid var(--p3);outline-offset:2px}
+input,select{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:4px}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--p3);outline-offset:2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .person{border-left:6px solid var(--c);padding-left:12px;margin-bottom:20px}
 .person .two{margin-top:10px}
@@ -30,7 +30,8 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--p3);outline-off
 .row{display:flex;justify-content:space-between;gap:12px;align-items:center;border-left:6px solid var(--c);padding:6px 0 6px 12px;margin-bottom:10px}
 .money{font-size:1.6rem;font-weight:800;white-space:nowrap}
 .row small{display:block;color:var(--mute)}
-button{font:600 1rem Figtree,system-ui,sans-serif;border:1px solid var(--btn);border-radius:8px;padding:11px 14px;cursor:pointer;background:var(--btn);color:var(--btntext)}
+button{font:600 1rem Figtree,system-ui,sans-serif;border:1px solid var(--btn);border-radius:8px;padding:11px 14px;cursor:pointer;background:var(--btn);color:var(--btntext);transition:transform .1s,opacity .15s}
+button:active:not(:disabled){transform:scale(.98)}
 button.alt{background:transparent;color:var(--ink);border-color:var(--line)}
 button:disabled{opacity:.45;cursor:default}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -39,6 +40,21 @@ button:disabled{opacity:.45;cursor:default}
 #qrimg{display:block;max-width:220px;width:100%;margin:12px auto 0;border-radius:8px;background:#fff}
 [hidden]{display:none!important}
 input[type=file]{padding:8px}
+
+/* Interactive Bill Preview Modal */
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:100;animation:fadeIn .2s ease-out}
+.modal-card{background:var(--card);color:var(--ink);border-radius:18px;max-width:520px;width:100%;max-height:92vh;overflow-y:auto;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.35);border:1px solid var(--line);animation:slideUp .25s ease-out}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.modal-head h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:1.3rem}
+.icon-btn{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:1.1rem;line-height:1}
+.preview-wrap{background:#e2e8f0;border-radius:12px;padding:10px;text-align:center;margin-bottom:14px;border:1px solid var(--line)}
+@media (prefers-color-scheme:dark){.preview-wrap{background:#0b1120}}
+#previewImg{max-width:100%;height:auto;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:block;margin:auto}
+.modal-note{width:100%;margin-bottom:12px}
+.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modal-actions .full{grid-column:1 / -1}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{transform:translateY(14px);opacity:.6}to{transform:translateY(0);opacity:1}}
 </style>
 </head>
 <body>
@@ -50,11 +66,15 @@ input[type=file]{padding:8px}
   <section>
     <h2>This month’s bill</h2>
     <label style="margin-bottom:12px">Bill date<input id="date" type="date"></label>
-    <label>Total bill (₹)<input id="total" type="number" min="0" inputmode="decimal" placeholder="1500"></label>
+    <div class="two">
+      <label>Total bill (₹)<input id="total" type="number" min="0" inputmode="decimal" placeholder="1500"></label>
+      <label>Rate per unit (₹/unit)<input id="rate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Auto"></label>
+    </div>
+    <p class="hint" style="font-size:.85rem;margin-top:8px">Enter either Total bill or Rate per unit—the other calculates automatically.</p>
   </section>
   <section>
     <h2>Meter readings</h2>
-    <label style="margin-bottom:16px">How many people?<select id="count" style="display:block;width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:4px"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
+    <label style="margin-bottom:16px">How many people?<select id="count"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
     <div id="people"></div>
   </section>
   <section>
@@ -69,16 +89,40 @@ input[type=file]{padding:8px}
     <div id="bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div id="results"></div>
     <div class="actions">
-      <button id="share" disabled>Share on WhatsApp</button>
-      <button id="telegram" disabled>Share on Telegram</button>
+      <button id="download" disabled>Preview &amp; Download bill</button>
       <button id="imgshare" disabled>Share bill with QR</button>
-      <button id="download" disabled>Download bill</button>
+      <button id="share" class="alt" disabled>Share on WhatsApp</button>
+      <button id="telegram" class="alt" disabled>Share on Telegram</button>
       <button id="copy" class="alt" disabled>Copy summary</button>
       <button id="next" class="alt" disabled>Start next month</button>
     </div>
   </section>
 </main>
 <footer>ELLBILL. Your names and readings stay on this device.</footer>
+
+<!-- Interactive Download & Preview Modal -->
+<div id="previewModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="modalTitle">Bill Statement Preview</h3>
+      <button id="closeModal" class="icon-btn" aria-label="Close preview">✕</button>
+    </div>
+    <div class="modal-note">
+      <label>Footer note (optional)
+        <input id="thanksNote" type="text" maxlength="80" placeholder="Thank you for paying on time!" value="Thank you for your prompt payment!">
+      </label>
+    </div>
+    <div class="preview-wrap">
+      <img id="previewImg" alt="Formatted electricity bill preview">
+    </div>
+    <div class="modal-actions">
+      <button id="modalDownload">⬇ Download PNG</button>
+      <button id="modalShare">📤 Share Image</button>
+      <button id="modalPrint" class="alt full">🖨 Print / Save as PDF</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const $ = id => document.getElementById(id);
 const colours = ['#d7373f','#e8a800','#2563c9','#15865a','#8b46c9','#e06a12','#0d93a8','#cc3d8a','#7a8b1f','#8a5a3c'];
@@ -97,7 +141,10 @@ $('people').innerHTML = colors.map((c,i) => `
 const fields = [...document.querySelectorAll('input:not([type=file]), select')];
 try {
   const saved = JSON.parse(localStorage.getItem('ellbill') || '{}');
-  fields.forEach(f => f.value = saved[f.id] || (f.id === 'count' ? '4' : ''));
+  fields.forEach(f => {
+    if (saved[f.id] !== undefined && saved[f.id] !== '') f.value = saved[f.id];
+    else if (f.id === 'count') f.value = '4';
+  });
 } catch (e) {}
 
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0,10); };
@@ -121,14 +168,27 @@ function calculate() {
     $('used'+i).textContent = `${u} units used`;
     return u;
   });
-  const total = +$('total').value;
   const sum = units.reduce((a,b) => a + (b || 0), 0);
-  let ready = total > 0 && units.every(u => u !== null);
+  const allReadings = units.every(u => u !== null);
+  let total = +$('total').value;
+  let rateVal = +$('rate').value;
+
+  if (allReadings && sum > 0) {
+    if (lastEdited === 'rate' && rateVal > 0) {
+      total = +(sum * rateVal).toFixed(2);
+      $('total').value = total;
+    } else if (total > 0) {
+      rateVal = +(total / sum).toFixed(2);
+      if (lastEdited !== 'rate') $('rate').value = rateVal;
+    }
+  }
+
+  let ready = total > 0 && allReadings;
   if (!error && ready && sum === 0) error = 'At least one person needs to have used some units.';
   ready = ready && !error;
-  $('msg').textContent = error || (ready ? '' : 'Enter the total bill and the readings for each person.');
+  $('msg').textContent = error || (ready ? '' : 'Enter the total bill (or rate per unit) and the readings for each person.');
 
-  // Work in paise so the three shares always add up to the total
+  // Work in paise so the shares always add up to the total
   let pay = [];
   if (ready) {
     const paise = Math.round(total * 100);
@@ -147,8 +207,22 @@ function calculate() {
     amt.className = 'money'; amt.textContent = ready ? money(pay[i]) : '–';
     row.append(left, amt); return row;
   }));
-  bill = ready ? {total: money(total*100), rows: names.map((n,i) => ({name:n, units:units[i], amount:money(pay[i])}))} : null;
-  summary = ready ? `ELLBILL\n${showDate() ? 'Date: ' + showDate() + '\n' : ''}Total bill: ${money(total*100)}\n` + names.map((n,i) => `${n}: ${units[i]} units = ${money(pay[i])}`).join('\n') : '';
+  bill = ready ? {
+    total: money(total * 100),
+    rate: (total / sum).toFixed(2),
+    sum: +sum.toFixed(2),
+    rows: ids.map((id, i) => ({
+      name: names[i],
+      prev: $('prev' + id).value,
+      curr: $('curr' + id).value,
+      units: units[i],
+      amount: money(pay[i])
+    }))
+  } : null;
+  summary = ready
+    ? `ELLBILL\n${showDate() ? 'Date: ' + showDate() + '\n' : ''}Total bill: ${money(total * 100)} (Avg. rate: ₹${(total / sum).toFixed(2)}/unit)\n` +
+      ids.map((id, i) => `${names[i]}: Last Reading: ${$('prev' + id).value} → New Reading: ${$('curr' + id).value} (${units[i]} units) = ${money(pay[i])}`).join('\n')
+    : '';
   ['share','telegram','imgshare','download','copy','next'].forEach(id => $(id).disabled = !ready);
 }
 
@@ -179,87 +253,201 @@ $('qrremove').onclick = () => {
   try { localStorage.removeItem('ellbill-qr'); } catch (e) {}
 };
 
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
 function billImage() {
   const hasQR = !qr.hidden && qr.complete && qr.naturalWidth;
-  const k = hasQR ? Math.min(440 / qr.naturalWidth, 560 / qr.naturalHeight) : 0;
-  const w = hasQR ? qr.naturalWidth * k : 0, h = hasQR ? qr.naturalHeight * k : 0;
+  const k = hasQR ? Math.min(260 / qr.naturalWidth, 260 / qr.naturalHeight) : 0;
+  const qw = hasQR ? qr.naturalWidth * k : 0, qh = hasQR ? qr.naturalHeight * k : 0;
+  const note = ($('thanksNote')?.value || '').trim();
+
+  const W = 800;
+  const rowH = 92;
+  const tableTop = 310;
+  const tableHeight = bill.rows.length * rowH;
+  const chartSectionY = tableTop + tableHeight + 48;
+  const chartBlockH = Math.max(250, bill.rows.length * 46 + 80);
+  const qrSectionY = chartSectionY + chartBlockH + 20;
+  const qrBlockH = hasQR ? Math.max(qh + 80, 210) : 0;
+  const footerY = qrSectionY + qrBlockH + (hasQR ? 26 : 0);
+  const H = footerY + (note ? 116 : 70);
+
   const c = document.createElement('canvas');
-  c.width = 800; const gap = (4 - bill.rows.length) * 95;
-  const extra = Math.max(0, bill.rows.length - 5) * 55;
-  c.height = 1040 - gap + extra + (hasQR ? h + 110 : 0);
+  c.width = W;
+  c.height = H;
   const x = c.getContext('2d');
-  const text = (t, px, py, size, bold, align) => { x.font = `${bold ? 'bold ' : ''}${size}px sans-serif`; x.textAlign = align || 'left'; x.fillText(t, px, py); };
-  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-  x.fillStyle = '#14213d';
-  text('ELLBILL', 50, 90, 60, true);
-  text(showDate(), 50, 140, 28);
-  text(`Total bill: ${bill.total}`, 50, 195, 36, true);
-  bill.rows.forEach((row, i) => {
-    const y = 250 + i * 95;
-    x.fillStyle = colours[i]; x.fillRect(50, y, 10, 70);
-    x.fillStyle = '#14213d';
-    text(row.name, 80, y + 30, 32, true);
-    text(`${row.units} units`, 80, y + 64, 24);
-    text(row.amount, 750, y + 48, 40, true, 'right');
+  const txt = (t, px, py, size, weight, align, color) => {
+    x.font = `${weight || '400'} ${size}px Figtree, system-ui, sans-serif`;
+    x.textAlign = align || 'left';
+    x.fillStyle = color || '#14213d';
+    x.fillText(t, px, py);
+  };
+
+  // Crisp page background
+  x.fillStyle = '#f8fafc';
+  x.fillRect(0, 0, W, H);
+
+  // Professional dark header banner
+  const grad = x.createLinearGradient(0, 0, W, 190);
+  grad.addColorStop(0, '#0f172a');
+  grad.addColorStop(1, '#1e3a5f');
+  x.fillStyle = grad;
+  x.fillRect(0, 0, W, 190);
+
+  txt('ELLBILL', 50, 82, 54, '800', 'left', '#ffffff');
+  txt('ELECTRICITY BILL STATEMENT', 52, 114, 16, '700', 'left', '#93c5fd');
+  txt(showDate(), 750, 68, 22, '600', 'right', '#e2e8f0');
+  txt('Bill Split Summary', 750, 102, 18, '400', 'right', '#94a3b8');
+
+  // Subtle accent line
+  x.fillStyle = '#ffc933';
+  x.fillRect(0, 186, W, 4);
+
+  // Summary metric cards
+  const cardY = 212;
+  const cards = [
+    {label: 'TOTAL BILL', val: bill.total, color: '#14213d'},
+    {label: 'TOTAL UNITS', val: `${bill.sum} kWh`, color: '#2563c9'},
+    {label: 'AVG. RATE', val: `₹${bill.rate} / unit`, color: '#15865a'}
+  ];
+  cards.forEach((cd, i) => {
+    const cx = 44 + i * 244;
+    x.fillStyle = '#ffffff';
+    roundRect(x, cx, cardY, 224, 76, 12);
+    x.fill();
+    x.strokeStyle = '#e2e8f0';
+    x.lineWidth = 1.5;
+    x.stroke();
+    txt(cd.label, cx + 18, cardY + 28, 13, '700', 'left', '#64748b');
+    txt(cd.val, cx + 18, cardY + 58, 26, '800', 'left', cd.color);
   });
-  x.translate(0, -gap);
-  text('Share of the bill', 50, 665, 32, true);
-  const sum = bill.rows.reduce((a, row) => a + row.units, 0);
+
+  // Member breakdown cards
+  bill.rows.forEach((row, i) => {
+    const y = tableTop + i * rowH;
+    x.fillStyle = '#ffffff';
+    roundRect(x, 44, y, 712, 80, 12);
+    x.fill();
+    x.strokeStyle = '#e2e8f0';
+    x.lineWidth = 1.5;
+    x.stroke();
+
+    // Color indicator strip
+    x.fillStyle = colours[i];
+    roundRect(x, 44, y, 10, 80, 6);
+    x.fill();
+    x.fillRect(50, y, 4, 80);
+
+    txt(row.name, 76, y + 34, 26, '700', 'left', '#0f172a');
+    txt(`Last Reading: ${row.prev}  →  New Reading: ${row.curr}   •   ${row.units} units`, 76, y + 62, 18, '500', 'left', '#475569');
+    txt(row.amount, 732, y + 48, 30, '800', 'right', '#0f172a');
+  });
+
+  // Usage distribution card
+  x.fillStyle = '#ffffff';
+  roundRect(x, 44, chartSectionY, 712, chartBlockH, 14);
+  x.fill();
+  x.strokeStyle = '#e2e8f0';
+  x.lineWidth = 1.5;
+  x.stroke();
+
+  txt('Usage Distribution', 72, chartSectionY + 40, 22, '700', 'left', '#0f172a');
+  const cx = 200, cy = chartSectionY + 148;
+  const sum = bill.rows.reduce((a, r) => a + r.units, 0);
   let start = -Math.PI / 2;
   bill.rows.forEach((row, i) => {
-    const end = start + row.units / sum * 2 * Math.PI;
-    x.beginPath(); x.arc(230, 850, 115, start, end); x.arc(230, 850, 65, end, start, true); x.closePath();
-    x.fillStyle = colours[i]; x.fill();
+    const end = start + (row.units / sum) * Math.PI * 2;
+    x.beginPath();
+    x.arc(cx, cy, 86, start, end);
+    x.arc(cx, cy, 50, end, start, true);
+    x.closePath();
+    x.fillStyle = colours[i];
+    x.fill();
     start = end;
-    x.fillRect(420, 755 + i * 55, 26, 26);
-    x.fillStyle = '#14213d';
-    text(`${row.name}  ${(row.units / sum * 100).toFixed(1)}%`, 462, 778 + i * 55, 28);
+
+    const ly = chartSectionY + 74 + i * 40;
+    x.fillStyle = colours[i];
+    roundRect(x, 355, ly - 17, 20, 20, 5);
+    x.fill();
+    txt(row.name, 386, ly, 19, '600', 'left', '#1e293b');
+    txt(`${((row.units / sum) * 100).toFixed(1)}%`, 726, ly, 19, '700', 'right', '#334155');
   });
-  text(`${+sum.toFixed(2)} units`, 230, 860, 26, true, 'center');
+  txt(`${sum}`, cx, cy + 2, 22, '800', 'center', '#0f172a');
+  txt('units', cx, cy + 22, 13, '600', 'center', '#64748b');
+
+  // Optional QR Code Payment Box
   if (hasQR) {
-    text('Scan to pay your share', 400, 1070 + extra, 32, true, 'center');
-    x.drawImage(qr, (800 - w) / 2, 1100 + extra, w, h);
+    x.fillStyle = '#ffffff';
+    roundRect(x, 44, qrSectionY, 712, qrBlockH, 14);
+    x.fill();
+    x.strokeStyle = '#e2e8f0';
+    x.lineWidth = 1.5;
+    x.stroke();
+
+    txt('Scan to Pay Your Share', 76, qrSectionY + 62, 24, '700', 'left', '#0f172a');
+    txt('Open any UPI app (GPay, PhonePe, Paytm)', 76, qrSectionY + 96, 17, '400', 'left', '#475569');
+    txt('to scan the QR code and settle your amount.', 76, qrSectionY + 122, 17, '400', 'left', '#475569');
+    x.drawImage(qr, 728 - qw, qrSectionY + (qrBlockH - qh) / 2, qw, qh);
   }
+
+  // Thank You Note & Footer
+  if (note) {
+    x.fillStyle = '#eff6ff';
+    roundRect(x, 44, footerY, 712, 62, 12);
+    x.fill();
+    x.strokeStyle = '#bfdbfe';
+    x.lineWidth = 1.5;
+    x.stroke();
+    txt(note, W / 2, footerY + 38, 20, '700', 'center', '#1e40af');
+  }
+
+  txt('Generated with ELLBILL  •  Thank you for splitting fairly!', W / 2, H - 24, 15, '500', 'center', '#64748b');
   return c.toDataURL('image/png');
 }
+
 const fileName = () => `ELLBILL-${$('date').value || today()}.png`;
 function download() {
   const a = document.createElement('a');
   a.href = billImage(); a.download = fileName();
   document.body.append(a); a.click(); a.remove();
 }
-$('download').onclick = download;
-$('imgshare').onclick = async () => {
-  const bytes = Uint8Array.from(atob(billImage().split(',')[1]), ch => ch.charCodeAt(0));
-  const file = new File([bytes], fileName(), {type: 'image/png'});
-  if (navigator.canShare && navigator.canShare({files: [file]})) {
-    try { await navigator.share({files: [file], text: summary}); }
-    catch (e) { if (e.name !== 'AbortError') download(); }
-  } else download();
-};
-$('telegram').onclick = () => {
-  const link = location.protocol.startsWith('http')
-    ? `url=${encodeURIComponent(location.href)}&text=${encodeURIComponent(summary)}`
-    : `url=${encodeURIComponent(summary)}`;
-  window.open('https://t.me/share/url?' + link, '_blank');
-};
 
-document.addEventListener('input', () => { $('copy').textContent = 'Copy summary'; calculate(); });
-$('share').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(summary), '_blank');
-$('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText(summary); $('copy').textContent = 'Copied'; }
-  catch (e) { $('copy').textContent = 'Could not copy'; }
-};
-let confirmNext = false;
-$('next').onclick = () => {
-  if (!confirmNext) { confirmNext = true; $('next').textContent = 'Tap again to confirm'; setTimeout(() => { confirmNext = false; $('next').textContent = 'Start next month'; }, 4000); return; }
-  all.slice(0, +$('count').value).forEach(i => { $('prev'+i).value = $('curr'+i).value; $('curr'+i).value = ''; });
-  $('total').value = '';
-  $('date').value = today();
-  confirmNext = false; $('next').textContent = 'Start next month';
-  calculate();
-};
-calculate();
-</script>
-</body>
-</html>
+function openPreview() {
+  if (!bill) return;
+  $('previewImg').src = billImage();
+  $('previewModal').hidden = false;
+}
+function closePreview() {
+  $('previewModal').hidden = true;
+}
+
+$('download').onclick = openPreview;
+$('closeModal').onclick = closePreview;
+$('previewModal').onclick = e => { if (e.target === $('previewModal')) closePreview(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('previewModal').hidden) closePreview(); });
+$('thanksNote').addEventListener('input', () => {
+  if (!$('previewModal').hidden && bill) $('previewImg').src = billImage();
+});
+
+$('modalDownload').onclick = download;
+$('modalPrint').onclick = () => {
+  const src = billImage();
+  const win = window.open('', '_blank');
+  if (!win) { download(); return; }
+  win.document.write(`<!DOCTYPE html><html><head><title>${fileName()}</title><style>
+    @page { size: portrait; margin: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 8mm;
+      box-sizing: border-box;
+      over
